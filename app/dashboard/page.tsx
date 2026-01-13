@@ -277,7 +277,7 @@ const Dashboard: React.FC = () => {
         try {
             for (const entry of filledEntries) {
                 const res = await fetch(
-                    'http://localhost:4000/api/scores',
+                    '/api/scores',
                     {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -329,7 +329,7 @@ const Dashboard: React.FC = () => {
 
         const fetchLeaderboard = async () => {
             try {
-                const res = await fetch('http://localhost:4000/api/leaderboard')
+                const res = await fetch('/api/leaderboard')
                 if (!res.ok) throw new Error(`HTTP error ${res.status}`)
 
                 const data = await res.json()
