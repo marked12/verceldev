@@ -1,4 +1,5 @@
-import { connectToDatabase } from '../lib/mongodb'
+// api/leaderboard.js
+import { connectToDatabase } from '../lib/mongodb.js'
 
 export default async function handler(req, res) {
     if (req.method !== 'GET') {
@@ -14,10 +15,7 @@ export default async function handler(req, res) {
         data.forEach((row) => {
             const team = row.team ?? 'Unknown Team'
             const medal = row.medal?.toLowerCase()
-
-            if (!leaderboardMap[team]) {
-                leaderboardMap[team] = { team, gold: 0, silver: 0, bronze: 0 }
-            }
+            if (!leaderboardMap[team]) leaderboardMap[team] = { team, gold: 0, silver: 0, bronze: 0 }
 
             if (medal === 'gold') leaderboardMap[team].gold += 1
             else if (medal === 'silver') leaderboardMap[team].silver += 1
@@ -30,7 +28,6 @@ export default async function handler(req, res) {
         }))
 
         leaderboard.sort((a, b) => b.total - a.total)
-
         const uniqueCount = new Set(data.map((e) => e.event)).size
 
         res.json({ leaderboard, uniqueCount, rawData: data })
