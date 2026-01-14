@@ -1,6 +1,6 @@
 'use client'
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronsUpDown } from 'lucide-react';
+import {Check, ChevronsUpDown, Loader2} from 'lucide-react';
 import { FaUsers, FaMedal, FaTrophy } from 'react-icons/fa';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -250,10 +250,12 @@ const Dashboard: React.FC = () => {
     const [passkeyDialogOpen, setPasskeyDialogOpen] = useState(false)
     const [passkey, setPasskey] = useState('')
     const [passkeyError, setPasskeyError] = useState('')
+    const [isSaving, setIsSaving] = useState(false)
 
 
 
     const handleSave = async () => {
+        if (isSaving) return
         if (!eventValue) {
             return toast.error('Please select an Event!')
         }
@@ -275,10 +277,11 @@ const Dashboard: React.FC = () => {
         }
 
         try {
-            for (const entry of filledEntries) {
-                const res = await fetch(
-                    '/api/scores',
-                    {
+            setIsSaving(true)
+
+            await Promise.all(
+                filledEntries.map(async (entry) => {
+                    const res = await fetch('/api/scores', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
@@ -287,20 +290,22 @@ const Dashboard: React.FC = () => {
                             medal: entry.medal,
                             createdAt: new Date().toISOString(),
                         }),
+                    })
+
+                    const data = await res.json()
+
+                    if (!res.ok) {
+                        // Still show per-medal error toast
+                        toast.error(
+                            `Error saving ${entry.medal}: ${data.error}`,
+                            { id: `save-error-${entry.medal}` }
+                        )
+
+                        // Reject so Promise.all knows something failed
+                        throw new Error(data.error)
                     }
-                )
-
-                const data = await res.json()
-
-                if (!res.ok) {
-                    toast.error(
-                        `Error saving ${entry.medal}: ${data.error}`,
-                        {
-                            id: `save-error-${entry.medal}`,
-                        }
-                    )
-                }
-            }
+                })
+            )
 
             toast.success('Scores saved successfully!', {
                 id: 'save-success',
@@ -321,7 +326,10 @@ const Dashboard: React.FC = () => {
                     id: 'save-error',
                 })
             }
+        } finally {
+            setIsSaving(false)
         }
+
     }
 
     useEffect(() => {
@@ -626,7 +634,7 @@ const Dashboard: React.FC = () => {
 
                                 <Button
                                     onClick={async () => {
-                                        if (passkey !== '1234') {
+                                        if (passkey !== 'mcity26') {
                                             setPasskeyError('Invalid passkey')
                                             return
                                         }
@@ -906,15 +914,20 @@ const Dashboard: React.FC = () => {
                                     </DialogClose>
                                     <Button
                                         type="button"
-                                        disabled={isSaveDisabled}
+                                        disabled={isSaveDisabled || isSaving}
                                         onClick={() => {
+                                            if (isSaving) return
                                             setPasskey('')
                                             setPasskeyError('')
                                             setPasskeyDialogOpen(true)
                                         }}
                                     >
-                                        Save Score
+                                        {isSaving && (
+                                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                        )}
+                                        {isSaving ? 'Saving...' : 'Save Score'}
                                     </Button>
+
 
                                 </DialogFooter>
                             </DialogContent>
@@ -1015,7 +1028,7 @@ const Dashboard: React.FC = () => {
 
                                 <CardContent className='overflow-x-auto'>
                                     {!selectedTeam ? (
-                                        <Table>
+                                        <Table className="table-fixed">
                                             <TableHeader>
                                                 <TableRow>
                                                     <TableHead className='w-2/5'>
@@ -1024,28 +1037,28 @@ const Dashboard: React.FC = () => {
                                                             <span>Team</span>
                                                         </div>
                                                     </TableHead>
-                                                    <TableHead>
-                                                        <div className='flex items-center justify-center space-x-1'>
-                                                            <FaTrophy className='text-yellow-400' />
-                                                            <span>Gold</span>
+                                                    <TableHead className="w-12 sm:w-auto px-1 sm:px-3 overflow-hidden sm:overflow-visible">
+                                                        <div className='flex items-center justify-center space-x-1 overflow-hidden sm:overflow-visible'>
+                                                            <FaTrophy className='text-yellow-400 shrink-0' />
+                                                            <span className="truncate sm:whitespace-normal sm:overflow-visible sm:text-clip">Gold</span>
                                                         </div>
                                                     </TableHead>
-                                                    <TableHead>
-                                                        <div className='flex items-center justify-center space-x-1'>
-                                                            <FaTrophy className='text-gray-400' />
-                                                            <span>Silver</span>
+                                                    <TableHead className="w-12 sm:w-auto px-1 sm:px-3 overflow-hidden sm:overflow-visible">
+                                                        <div className='flex items-center justify-center space-x-1 overflow-hidden'>
+                                                            <FaTrophy className='text-gray-400 shrink-0' />
+                                                            <span className="truncate sm:whitespace-normal sm:overflow-visible sm:text-clip">Silver</span>
                                                         </div>
                                                     </TableHead>
-                                                    <TableHead>
-                                                        <div className='flex items-center justify-center space-x-1'>
-                                                            <FaTrophy className='text-orange-600' />
-                                                            <span>Bronze</span>
+                                                    <TableHead className="w-12 sm:w-auto px-1 sm:px-3 overflow-hidden sm:overflow-visible">
+                                                        <div className='flex items-center justify-center space-x-1 overflow-hidden sm:overflow-visible'>
+                                                            <FaTrophy className='text-orange-600 shrink-0' />
+                                                            <span className="truncate sm:whitespace-normal sm:overflow-visible sm:text-clip">Bronze</span>
                                                         </div>
                                                     </TableHead>
-                                                    <TableHead>
-                                                        <div className='flex items-center justify-center space-x-1'>
-                                                            <FaMedal className='text-purple-500' />
-                                                            <span>Total</span>
+                                                    <TableHead className="w-12 sm:w-auto px-1 sm:px-3 overflow-hidden sm:overflow-visible">
+                                                        <div className='flex items-center justify-center space-x-1 overflow-hidden sm:overflow-visible'>
+                                                            <FaMedal className='text-purple-500 shrink-0' />
+                                                            <span className="truncate sm:whitespace-normal sm:overflow-visible sm:text-clip">Total</span>
                                                         </div>
                                                     </TableHead>
                                                 </TableRow>
